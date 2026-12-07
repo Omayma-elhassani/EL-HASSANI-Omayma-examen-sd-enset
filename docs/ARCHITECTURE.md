@@ -20,15 +20,15 @@ flowchart LR
 
     subgraph Metier["Micro-services fonctionnels"]
         direction TB
-        subgraph BEN["beneficiaire-service :8081"]
+        subgraph BEN["beneficiaire-service :8091"]
             BC["Command side<br/>BeneficiaireAggregate"]
             BQ["Query side<br/>H2 + MCP Server"]
         end
-        subgraph VIR["virement-service :8082"]
+        subgraph VIR["virement-service :8092"]
             VC["Command side<br/>VirementAggregate"]
             VQ["Query side<br/>H2 + MCP Server"]
         end
-        CB["chat-bot-service :8083<br/>Spring AI + MCP Client + LLM"]
+        CB["chat-bot-service :8093<br/>Spring AI + MCP Client + LLM"]
     end
 
     AX[("Axon Server<br/>Event Store + Bus<br/>:8024 / :8124")]
@@ -54,9 +54,9 @@ flowchart LR
 | `config-service` | Spring Cloud Config Server (profil `native`) | 8888 | Configuration centralisée (`config-repo/`) |
 | `discovery-service` | Eureka Server | 8761 | Enregistrement / découverte des services |
 | `gateway-service` | Spring Cloud Gateway (WebFlux, réactif) | 8080 | Point d'entrée unique, routage `lb://`, CORS |
-| `beneficiaire-service` | Spring Boot + Axon + JPA/H2 + MCP Server | 8081 | CQRS/ES des bénéficiaires |
-| `virement-service` | Spring Boot + Axon + JPA/H2 + MCP Server | 8082 | CQRS/ES des virements + machine à états |
-| `chat-bot-service` | Spring AI (ChatClient) + MCP Client | 8083 | Assistant conversationnel |
+| `beneficiaire-service` | Spring Boot + Axon + JPA/H2 + MCP Server | 8091 | CQRS/ES des bénéficiaires |
+| `virement-service` | Spring Boot + Axon + JPA/H2 + MCP Server | 8092 | CQRS/ES des virements + machine à états |
+| `chat-bot-service` | Spring AI (ChatClient) + MCP Client | 8093 | Assistant conversationnel |
 | Axon Server | AxonIQ Axon Server | 8024 (UI) / 8124 (gRPC) | Bus de commandes/requêtes/événements + Event Store |
 | `frontend` | React + Vite | 5173 | Interface web |
 | `common-api` | Bibliothèque Java | — | Commandes, événements, requêtes, DTOs partagés |

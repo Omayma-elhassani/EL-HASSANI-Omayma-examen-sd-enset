@@ -19,9 +19,9 @@
 | `config-service` | 8888 | Configuration centralisée |
 | `discovery-service` | 8761 | Eureka Server |
 | `gateway-service` | 8080 | Spring Cloud Gateway (réactif) |
-| `beneficiaire-service` | 8081 | Gestion des bénéficiaires (CQRS/ES) |
-| `virement-service` | 8082 | Gestion des virements (CQRS/ES) |
-| `chat-bot-service` | 8083 | Assistant conversationnel (MCP) |
+| `beneficiaire-service` | 8091 | Gestion des bénéficiaires (CQRS/ES) |
+| `virement-service` | 8092 | Gestion des virements (CQRS/ES) |
+| `chat-bot-service` | 8093 | Assistant conversationnel (MCP) |
 | `frontend` | 5173 | Interface React |
 
 Voir [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) pour l'architecture et le diagramme de classes.

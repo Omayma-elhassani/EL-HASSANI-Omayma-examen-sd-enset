@@ -34,6 +34,12 @@
 
     <dependencyManagement>
         <dependencies>
+            <!-- Force une version récente de Guava : Eureka importe guava 14 (incompatible avec gRPC d'Axon) -->
+            <dependency>
+                <groupId>com.google.guava</groupId>
+                <artifactId>guava</artifactId>
+                <version>33.4.0-jre</version>
+            </dependency>
             <dependency>
                 <groupId>org.springframework.cloud</groupId>
                 <artifactId>spring-cloud-dependencies</artifactId>
