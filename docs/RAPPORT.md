@@ -184,3 +184,25 @@ un fichier local `secrets.properties` exclu par `.gitignore`.
 ![Question : liste de mes bénéficiaires](captures/41-chatbot-beneficiaires.png)
 ![Question : virements en attente / montant total](captures/42-chatbot-virements.png)
 ![Question : historique d'un virement](captures/43-chatbot-historique.png)
+
+## Q7. Interface web (React)
+
+Application **React 18 + Vite** (`frontend/`), stylée avec Bootstrap 5 et Bootstrap Icons, routage `react-router-dom`.
+Toutes les requêtes `/api/**` passent par le **proxy Vite → gateway-service (8080)**, qui route vers les services
+découverts dans Eureka (`lb://BENEFICIAIRE-SERVICE`, `lb://VIREMENT-SERVICE`, `lb://CHAT-BOT-SERVICE`).
+
+| Page | Fonctionnalités | Endpoints utilisés (via la gateway) |
+|---|---|---|
+| Bénéficiaires | liste, recherche par mot clé, création (contrôle RIB côté serveur), modification | `GET /api/beneficiaires/queries`, `POST /api/beneficiaires/commands`, `PUT /api/beneficiaires/commands/{id}` |
+| Virements | création (sélection du bénéficiaire, type normal / instantané), filtre par statut, statistiques, actions Exécuter / Rejeter / Annuler (uniquement si PENDING), historique des états | `GET /api/virements/queries`, `POST /api/virements/commands`, `PUT /{id}/executer|rejeter|annuler`, `GET /{id}/historique` |
+| Assistant | fenêtre de chat, suggestions de questions, réponses en Markdown (tableaux) | `POST /api/chat` |
+
+Le modèle de lecture étant mis à jour de manière asynchrone (projection CQRS), l'interface recharge la liste
+~600 ms après chaque commande.
+
+![Page Bénéficiaires](captures/50-front-beneficiaires.png)
+![Erreur RIB invalide affichée dans l'interface](captures/51-front-rib-invalide.png)
+![Page Virements](captures/52-front-virements.png)
+![Historique d'un virement](captures/53-front-historique.png)
+![Assistant conversationnel](captures/54-front-chatbot.png)
+![Eureka : services enregistrés](captures/11-eureka.png)

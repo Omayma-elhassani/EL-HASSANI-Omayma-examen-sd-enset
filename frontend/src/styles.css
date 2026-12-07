@@ -1,0 +1,13 @@
+body { background: #f4f6fb; }
+.navbar-brand i { color: #ffc107; }
+.card { border: none; box-shadow: 0 2px 10px rgba(20, 40, 80, .07); }
+.table thead th { font-size: .85rem; text-transform: uppercase; letter-spacing: .03em; color: #6c757d; }
+.rib { font-family: ui-monospace, Consolas, monospace; font-size: .9rem; }
+.chat-box { height: 60vh; overflow-y: auto; background: #fff; }
+.msg { max-width: 80%; padding: .6rem .9rem; border-radius: 1rem; margin-bottom: .6rem; }
+.msg.user { background: #0d6efd; color: #fff; margin-left: auto; border-bottom-right-radius: .2rem; }
+.msg.bot { background: #eef1f7; border-bottom-left-radius: .2rem; }
+.msg.bot table { font-size: .85rem; margin: .4rem 0; }
+.msg.bot table td, .msg.bot table th { border: 1px solid #cfd6e4; padding: .2rem .5rem; }
+.msg p:last-child { margin-bottom: 0; }
+.stat { font-size: 1.6rem; font-weight: 700; }
