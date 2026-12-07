@@ -63,3 +63,41 @@ Les diagrammes (architecture, séquence CQRS, diagramme de classes, machine à �
 - CORS global pour le frontend React (`http://localhost:5173`).
 
 ![Gateway : routes (http://localhost:8080/actuator/gateway/routes)](captures/12-gateway-routes.png)
+
+## Q3. Service de gestion des bénéficiaires (CQRS + Event Sourcing)
+
+### Organisation du module `beneficiaire-service`
+
+| Couche | Classe | Rôle |
+|---|---|---|
+| Commande | `BeneficiaireCommandController` | `POST /api/beneficiaires/commands`, `PUT /api/beneficiaires/commands/{id}`, `GET /api/beneficiaires/commands/eventStore/{id}` |
+| Commande | `BeneficiaireAggregate` (`@Aggregate`) | Vérifie les règles métier puis émet les événements (`apply`) |
+| Événements | `BeneficiaireCreatedEvent`, `BeneficiaireUpdatedEvent` (common-api) | Stockés dans l'Event Store d'Axon Server |
+| Requête | `BeneficiaireEventHandler` | Projection : met à jour la table `BENEFICIAIRE` (H2) |
+| Requête | `BeneficiaireQueryHandler` (`@QueryHandler`) | Répond aux requêtes `GetAllBeneficiairesQuery`, `GetBeneficiaireByIdQuery` |
+| Requête | `BeneficiaireQueryController` | `GET /api/beneficiaires/queries[?motCle=]`, `GET /api/beneficiaires/queries/{id}` via `QueryGateway` |
+| MCP | `BeneficiaireMcpTools` | Outils `listerBeneficiaires`, `consulterBeneficiaire` exposés au chatbot |
+
+### Règles métier vérifiées à la création / modification
+- nom obligatoire, type de personne obligatoire (`PHYSIQUE` ou `MORALE`) ;
+- prénom obligatoire pour une personne physique ;
+- **validité du RIB** : la méthode privée `ribValide(String)` de l'agrégat **simule l'appel au service REST de
+  validation** : RIB marocain de 24 chiffres (banque 3 + ville 3 + compte 16 + clé 2) dont la valeur numérique
+  doit être divisible par 97 (contrôle de la clé RIB).
+
+Exemples : `011780000012345678901296` (valide), `011780000012345678901297` (clé fausse → rejet).
+
+### Event Sourcing
+L'état de l'agrégat n'est pas stocké : il est reconstruit en rejouant les événements par les méthodes
+`@EventSourcingHandler`. L'endpoint `/eventStore/{id}` affiche la suite des événements d'un bénéficiaire.
+
+### Tests
+Tests unitaires `BeneficiaireAggregateTest` (fixture Axon given/when/then) : création valide, personne morale
+sans prénom, RIB à clé fausse, RIB de mauvaise longueur, personne physique sans prénom, modification.
+
+![Tests unitaires de l'agrégat bénéficiaire (IntelliJ)](captures/20-tests-beneficiaire.png)
+![Swagger : création d'un bénéficiaire valide](captures/21-beneficiaire-create-ok.png)
+![Swagger : RIB invalide rejeté (HTTP 400)](captures/22-beneficiaire-rib-invalide.png)
+![Liste des bénéficiaires (côté requête)](captures/23-beneficiaire-queries.png)
+![Event Store d'un bénéficiaire](captures/24-beneficiaire-eventstore.png)
+![Axon Server : événements stockés](captures/25-axon-server-events.png)
