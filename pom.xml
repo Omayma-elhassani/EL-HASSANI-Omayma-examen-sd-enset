@@ -24,6 +24,7 @@
         <module>gateway-service</module>
         <module>beneficiaire-service</module>
         <module>virement-service</module>
+        <module>chat-bot-service</module>
     </modules>
 
     <properties>

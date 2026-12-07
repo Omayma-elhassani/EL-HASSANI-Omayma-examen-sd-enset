@@ -2,6 +2,7 @@ package ma.enset.beneficiaire.mcp;
 
 import lombok.RequiredArgsConstructor;
 import ma.enset.common.dtos.BeneficiaireDTO;
+import ma.enset.common.dtos.BeneficiaireListDTO;
 import ma.enset.common.queries.GetAllBeneficiairesQuery;
 import ma.enset.common.queries.GetBeneficiaireByIdQuery;
 import org.axonframework.messaging.responsetypes.ResponseTypes;
@@ -25,7 +26,7 @@ public class BeneficiaireMcpTools {
             @ToolParam(description = "Mot clé de recherche sur le nom ou le prénom, vide pour tout lister",
                     required = false) String motCle) {
         return queryGateway.query(new GetAllBeneficiairesQuery(motCle == null ? "" : motCle),
-                ResponseTypes.multipleInstancesOf(BeneficiaireDTO.class)).join();
+                ResponseTypes.instanceOf(BeneficiaireListDTO.class)).join().getItems();
     }
 
     @Tool(name = "consulterBeneficiaire",

@@ -5,6 +5,8 @@ import ma.enset.common.queries.GetAllVirementsQuery;
 import ma.enset.common.queries.GetVirementByIdQuery;
 import ma.enset.common.queries.GetVirementHistoryQuery;
 import ma.enset.common.queries.GetVirementsByBeneficiaireQuery;
+import ma.enset.virement.queries.dtos.VirementListResponse;
+import ma.enset.virement.queries.dtos.VirementOperationListResponse;
 import ma.enset.virement.queries.entities.Virement;
 import ma.enset.virement.queries.entities.VirementOperation;
 import org.axonframework.messaging.responsetypes.ResponseTypes;
@@ -30,7 +32,7 @@ public class VirementMcpTools {
             @ToolParam(description = "Statut à filtrer (PENDING, EXECUTED, REJECTED, CANCELED) ou vide pour tous",
                     required = false) String statut) {
         return queryGateway.query(new GetAllVirementsQuery(statut == null ? "" : statut),
-                ResponseTypes.multipleInstancesOf(Virement.class)).join();
+                ResponseTypes.instanceOf(VirementListResponse.class)).join().getItems();
     }
 
     @Tool(name = "consulterVirement", description = "Retourne le détail d'un virement à partir de son identifiant.")
@@ -43,7 +45,7 @@ public class VirementMcpTools {
     public List<Virement> virementsParBeneficiaire(
             @ToolParam(description = "Identifiant (UUID) du bénéficiaire") String beneficiaireId) {
         return queryGateway.query(new GetVirementsByBeneficiaireQuery(beneficiaireId),
-                ResponseTypes.multipleInstancesOf(Virement.class)).join();
+                ResponseTypes.instanceOf(VirementListResponse.class)).join().getItems();
     }
 
     @Tool(name = "historiqueVirement",
@@ -51,6 +53,6 @@ public class VirementMcpTools {
     public List<VirementOperation> historiqueVirement(
             @ToolParam(description = "Identifiant (UUID) du virement") String virementId) {
         return queryGateway.query(new GetVirementHistoryQuery(virementId),
-                ResponseTypes.multipleInstancesOf(VirementOperation.class)).join();
+                ResponseTypes.instanceOf(VirementOperationListResponse.class)).join().getItems();
     }
 }

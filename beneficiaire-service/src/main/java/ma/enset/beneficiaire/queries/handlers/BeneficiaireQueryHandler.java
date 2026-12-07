@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import ma.enset.beneficiaire.queries.entities.Beneficiaire;
 import ma.enset.beneficiaire.queries.repositories.BeneficiaireRepository;
 import ma.enset.common.dtos.BeneficiaireDTO;
+import ma.enset.common.dtos.BeneficiaireListDTO;
 import ma.enset.common.queries.GetAllBeneficiairesQuery;
 import ma.enset.common.queries.GetBeneficiaireByIdQuery;
 import org.axonframework.queryhandling.QueryHandler;
@@ -18,11 +19,11 @@ public class BeneficiaireQueryHandler {
     private final BeneficiaireRepository repository;
 
     @QueryHandler
-    public List<BeneficiaireDTO> on(GetAllBeneficiairesQuery query) {
+    public BeneficiaireListDTO on(GetAllBeneficiairesQuery query) {
         List<Beneficiaire> list = (query.getMotCle() == null || query.getMotCle().isBlank())
                 ? repository.findAll()
                 : repository.findByNomContainsIgnoreCaseOrPrenomContainsIgnoreCase(query.getMotCle(), query.getMotCle());
-        return list.stream().map(BeneficiaireQueryHandler::toDto).toList();
+        return new BeneficiaireListDTO(list.stream().map(BeneficiaireQueryHandler::toDto).toList());
     }
 
     @QueryHandler

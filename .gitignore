@@ -10,3 +10,4 @@ frontend/dist/
 .env
 .sync*
 _to_delete/
+secrets.properties

@@ -5,6 +5,8 @@ import ma.enset.common.queries.GetAllVirementsQuery;
 import ma.enset.common.queries.GetVirementByIdQuery;
 import ma.enset.common.queries.GetVirementHistoryQuery;
 import ma.enset.common.queries.GetVirementsByBeneficiaireQuery;
+import ma.enset.virement.queries.dtos.VirementListResponse;
+import ma.enset.virement.queries.dtos.VirementOperationListResponse;
 import ma.enset.virement.queries.entities.Virement;
 import ma.enset.virement.queries.entities.VirementOperation;
 import org.axonframework.messaging.responsetypes.ResponseTypes;
@@ -24,7 +26,7 @@ public class VirementQueryController {
     @GetMapping
     public List<Virement> all(@RequestParam(name = "statut", defaultValue = "") String statut) {
         return queryGateway.query(new GetAllVirementsQuery(statut),
-                ResponseTypes.multipleInstancesOf(Virement.class)).join();
+                ResponseTypes.instanceOf(VirementListResponse.class)).join().getItems();
     }
 
     @GetMapping("/{id}")
@@ -35,12 +37,12 @@ public class VirementQueryController {
     @GetMapping("/beneficiaire/{beneficiaireId}")
     public List<Virement> byBeneficiaire(@PathVariable String beneficiaireId) {
         return queryGateway.query(new GetVirementsByBeneficiaireQuery(beneficiaireId),
-                ResponseTypes.multipleInstancesOf(Virement.class)).join();
+                ResponseTypes.instanceOf(VirementListResponse.class)).join().getItems();
     }
 
     @GetMapping("/{id}/historique")
     public List<VirementOperation> historique(@PathVariable String id) {
         return queryGateway.query(new GetVirementHistoryQuery(id),
-                ResponseTypes.multipleInstancesOf(VirementOperation.class)).join();
+                ResponseTypes.instanceOf(VirementOperationListResponse.class)).join().getItems();
     }
 }

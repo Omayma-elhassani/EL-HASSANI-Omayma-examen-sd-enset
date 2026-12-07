@@ -6,8 +6,9 @@ import ma.enset.common.queries.GetAllVirementsQuery;
 import ma.enset.common.queries.GetVirementByIdQuery;
 import ma.enset.common.queries.GetVirementHistoryQuery;
 import ma.enset.common.queries.GetVirementsByBeneficiaireQuery;
+import ma.enset.virement.queries.dtos.VirementListResponse;
+import ma.enset.virement.queries.dtos.VirementOperationListResponse;
 import ma.enset.virement.queries.entities.Virement;
-import ma.enset.virement.queries.entities.VirementOperation;
 import ma.enset.virement.queries.repositories.VirementOperationRepository;
 import ma.enset.virement.queries.repositories.VirementRepository;
 import org.axonframework.queryhandling.QueryHandler;
@@ -23,10 +24,11 @@ public class VirementQueryHandler {
     private final VirementOperationRepository operationRepository;
 
     @QueryHandler
-    public List<Virement> on(GetAllVirementsQuery query) {
-        if (query.getStatut() == null || query.getStatut().isBlank())
-            return virementRepository.findAllByOrderByDateDesc();
-        return virementRepository.findByStatutOrderByDateDesc(StatutVirement.valueOf(query.getStatut().toUpperCase()));
+    public VirementListResponse on(GetAllVirementsQuery query) {
+        List<Virement> list = (query.getStatut() == null || query.getStatut().isBlank())
+                ? virementRepository.findAllByOrderByDateDesc()
+                : virementRepository.findByStatutOrderByDateDesc(StatutVirement.valueOf(query.getStatut().toUpperCase()));
+        return new VirementListResponse(list);
     }
 
     @QueryHandler
@@ -36,12 +38,12 @@ public class VirementQueryHandler {
     }
 
     @QueryHandler
-    public List<Virement> on(GetVirementsByBeneficiaireQuery query) {
-        return virementRepository.findByBeneficiaireIdOrderByDateDesc(query.getBeneficiaireId());
+    public VirementListResponse on(GetVirementsByBeneficiaireQuery query) {
+        return new VirementListResponse(virementRepository.findByBeneficiaireIdOrderByDateDesc(query.getBeneficiaireId()));
     }
 
     @QueryHandler
-    public List<VirementOperation> on(GetVirementHistoryQuery query) {
-        return operationRepository.findByVirementIdOrderByIdAsc(query.getVirementId());
+    public VirementOperationListResponse on(GetVirementHistoryQuery query) {
+        return new VirementOperationListResponse(operationRepository.findByVirementIdOrderByIdAsc(query.getVirementId()));
     }
 }

@@ -153,3 +153,34 @@ sans prénom, RIB à clé fausse, RIB de mauvaise longueur, personne physique sa
 ![Transition interdite EXECUTED → CANCELED](captures/35-virement-transition-interdite.png)
 ![Historique des états d'un virement](captures/36-virement-historique.png)
 ![Event Store d'un virement](captures/37-virement-eventstore.png)
+
+## Q5. Assistant conversationnel (chat-bot-service + MCP)
+
+### Principe
+Le protocole **MCP (Model Context Protocol)** permet à un LLM d'utiliser des « outils » exposés par des serveurs.
+- **Serveurs MCP** : `beneficiaire-service` et `virement-service` exposent, via `spring-ai-starter-mcp-server-webmvc`
+  (transport SSE, endpoint `/sse`), des méthodes annotées `@Tool` qui interrogent **uniquement la partie lecture**
+  (QueryGateway → `@QueryHandler`).
+- **Client MCP** : `chat-bot-service` (port 8093) utilise `spring-ai-starter-mcp-client`. Au démarrage il se connecte aux
+  deux serveurs, découvre leurs outils et les fournit au `ChatClient` de Spring AI (`defaultToolCallbacks`).
+- **LLM** : OpenAI `gpt-4o-mini` (configurable : toute API compatible OpenAI, ex. Ollama).
+- **Mémoire** : `MessageChatMemoryAdvisor` (20 derniers messages par `conversationId`).
+
+| Serveur MCP | Outils exposés |
+|---|---|
+| beneficiaire-service | `listerBeneficiaires(motCle)`, `consulterBeneficiaire(id)` |
+| virement-service | `listerVirements(statut)`, `consulterVirement(id)`, `virementsParBeneficiaire(beneficiaireId)`, `historiqueVirement(id)` |
+
+### Endpoints
+- `POST /api/chat` `{"message": "...", "conversationId": "..."}` → réponse de l'assistant
+- `GET /api/chat?question=...`
+- `GET /api/chat/tools` → liste des outils découverts via MCP
+
+### Sécurité de la clé API
+La clé OpenAI n'est jamais versionnée : elle est lue depuis la variable d'environnement `OPENAI_API_KEY` ou depuis
+un fichier local `secrets.properties` exclu par `.gitignore`.
+
+![Outils MCP découverts par le chatbot](captures/40-chatbot-tools.png)
+![Question : liste de mes bénéficiaires](captures/41-chatbot-beneficiaires.png)
+![Question : virements en attente / montant total](captures/42-chatbot-virements.png)
+![Question : historique d'un virement](captures/43-chatbot-historique.png)
