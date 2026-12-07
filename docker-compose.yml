@@ -1,0 +1,68 @@
+# Lancement : mvn clean package -DskipTests  puis  docker compose up -d --build
+services:
+  axonserver:
+    image: axoniq/axonserver:latest
+    container_name: axonserver
+    ports: ["8024:8024", "8124:8124"]
+    environment:
+      AXONIQ_AXONSERVER_DEVMODE_ENABLED: "true"
+      AXONIQ_AXONSERVER_STANDALONE: "true"
+
+  config-service:
+    build: ./config-service
+    container_name: config-service
+    ports: ["8888:8888"]
+
+  discovery-service:
+    build: ./discovery-service
+    container_name: discovery-service
+    ports: ["8761:8761"]
+    environment:
+      CONFIG_SERVICE_URL: http://config-service:8888
+    depends_on: [config-service]
+    restart: on-failure
+
+  gateway-service:
+    build: ./gateway-service
+    container_name: gateway-service
+    ports: ["8080:8080"]
+    environment: &common-env
+      CONFIG_SERVICE_URL: http://config-service:8888
+      DISCOVERY_SERVICE_URL: http://discovery-service:8761/eureka
+      AXON_SERVER: axonserver:8124
+    depends_on: [config-service, discovery-service]
+    restart: on-failure
+
+  beneficiaire-service:
+    build: ./beneficiaire-service
+    container_name: beneficiaire-service
+    ports: ["8091:8091"]
+    environment: *common-env
+    depends_on: [axonserver, config-service, discovery-service]
+    restart: on-failure
+
+  virement-service:
+    build: ./virement-service
+    container_name: virement-service
+    ports: ["8092:8092"]
+    environment: *common-env
+    depends_on: [axonserver, config-service, discovery-service, beneficiaire-service]
+    restart: on-failure
+
+  chat-bot-service:
+    build: ./chat-bot-service
+    container_name: chat-bot-service
+    ports: ["8093:8093"]
+    environment:
+      <<: *common-env
+      OPENAI_API_KEY: ${OPENAI_API_KEY}          # lue depuis le fichier .env (non versionné)
+      BENEFICIAIRE_MCP_URL: http://beneficiaire-service:8091
+      VIREMENT_MCP_URL: http://virement-service:8092
+    depends_on: [beneficiaire-service, virement-service]
+    restart: on-failure
+
+  frontend:
+    build: ./frontend
+    container_name: frontend
+    ports: ["3000:80"]
+    depends_on: [gateway-service]
