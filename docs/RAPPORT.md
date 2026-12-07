@@ -101,3 +101,55 @@ sans prénom, RIB à clé fausse, RIB de mauvaise longueur, personne physique sa
 ![Liste des bénéficiaires (côté requête)](captures/23-beneficiaire-queries.png)
 ![Event Store d'un bénéficiaire](captures/24-beneficiaire-eventstore.png)
 ![Axon Server : événements stockés](captures/25-axon-server-events.png)
+
+## Q4. Service de gestion des virements (CQRS + Event Sourcing)
+
+### Organisation du module `virement-service` (port 8092)
+
+| Couche | Classe | Rôle |
+|---|---|---|
+| Commande | `VirementCommandController` | `POST /api/virements/commands`, `PUT /{id}/statut`, `PUT /{id}/executer`, `PUT /{id}/rejeter?motif=`, `PUT /{id}/annuler`, `GET /eventStore/{id}` |
+| Commande | `VirementAggregate` (`@Aggregate`) | Vérifie les règles métier et la machine à états, puis émet les événements |
+| Événements | `VirementCreatedEvent`, `VirementStatutChangedEvent` | Stockés dans l'Event Store (Axon Server) |
+| Requête | `VirementEventHandler` | Projection vers les tables `VIREMENT` et `VIREMENT_OPERATION` (historique) |
+| Requête | `VirementQueryHandler` / `VirementQueryController` | `GET /api/virements/queries[?statut=]`, `/{id}`, `/beneficiaire/{id}`, `/{id}/historique` |
+| MCP | `VirementMcpTools` | Outils `listerVirements`, `consulterVirement`, `virementsParBeneficiaire`, `historiqueVirement` |
+
+### Règles métier à la création
+- le montant doit être **strictement supérieur à 100 DH** (`MontantInvalideException` sinon) ;
+- le **solde du compte source doit couvrir le montant** : la méthode privée `soldeCompte(rib)` simule l'appel au
+  service REST des comptes (solde simulé : 50 000 DH) → `SoldeInsuffisantException` sinon ;
+- le RIB source doit comporter 24 chiffres, le type (NORMAL / INSTANTANE) est obligatoire ;
+- le bénéficiaire doit exister : le contrôleur envoie une requête Axon `GetBeneficiaireByIdQuery`, traitée par
+  `beneficiaire-service` (communication inter-services via Axon Server).
+
+### Transitions d'état autorisées
+
+| Depuis \ Vers | PENDING | EXECUTED | REJECTED | CANCELED |
+|---|---|---|---|---|
+| **PENDING** | ✗ | ✓ (solde revérifié) | ✓ (motif obligatoire) | ✓ |
+| **EXECUTED** | ✗ | ✗ | ✗ | ✗ |
+| **REJECTED** | ✗ | ✗ | ✗ | ✗ |
+| **CANCELED** | ✗ | ✗ | ✗ | ✗ |
+
+- Un virement **NORMAL** est créé à l'état `PENDING`.
+- Un virement **INSTANTANE** est créé puis exécuté immédiatement (deux événements : création puis `PENDING → EXECUTED`).
+- Les transitions sont définies dans l'énumération `StatutVirement.transitionsAutorisees()` et contrôlées par
+  l'agrégat (`TransitionInvalideException`).
+
+![Machine à états d'un virement](captures/04b-machine-etats-virement.png)
+
+### Tests
+- `VirementAggregateTest` (14 tests) : création normale, instantanée, montant = 100, montant < 100, solde
+  insuffisant, RIB invalide, transitions autorisées (EXECUTED, REJECTED, CANCELED), rejet sans motif, transitions
+  interdites (EXECUTED → CANCELED, CANCELED → EXECUTED, REJECTED → PENDING, PENDING → PENDING).
+- `StatutVirementTest` : test paramétré de la matrice complète des 16 transitions.
+
+![Tests unitaires du service virement](captures/30-tests-virement.png)
+![Création d'un virement NORMAL (PENDING)](captures/31-virement-create.png)
+![Montant ≤ 100 DH refusé](captures/32-virement-montant-invalide.png)
+![Solde insuffisant](captures/33-virement-solde-insuffisant.png)
+![Exécution d'un virement PENDING](captures/34-virement-executer.png)
+![Transition interdite EXECUTED → CANCELED](captures/35-virement-transition-interdite.png)
+![Historique des états d'un virement](captures/36-virement-historique.png)
+![Event Store d'un virement](captures/37-virement-eventstore.png)
